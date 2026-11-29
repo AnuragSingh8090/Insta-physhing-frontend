@@ -599,17 +599,29 @@ function Logs({ logs }) {
         const { date, time } = fmt(l.sentAt);
         const [emailLabel, emailCls] = EMAIL_STATUS[l.emailStatus] || EMAIL_STATUS.success;
         const life = LOG_STATUS[l.status] || LOG_STATUS.sent;
+        const svcLabel = (l.emailService || 'hostinger') === 'gmail' ? 'Gmail' : 'Hostinger';
+        const svcCls   = (l.emailService || 'hostinger') === 'gmail'
+          ? 'text-[#6ab0ff] border-[#1e3260]'
+          : 'text-[#e8c97a] border-[#2a2000]';
         return (
           <div
             key={l.id}
             className="grid grid-cols-[minmax(0,1fr)_9rem_4.5rem] items-center gap-x-4 rounded border border-[#131e35] bg-[#060d1c] px-2 py-1.5 text-[11px]"
           >
-            <div className="min-w-0 flex items-center gap-1.5">
+            <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
               <I.Mail className="w-3 h-3 shrink-0 text-[#3a5a8a]" />
               <span className="line-clamp-1 font-medium text-[#a0bce0]">{l.type}</span>
-              <span className={`ml-1 inline-flex w-[7rem] shrink-0 items-center gap-1 text-[10px] font-medium ${life.text}`}>
+              <span className={`ml-1 inline-flex shrink-0 items-center gap-1 text-[10px] font-medium ${life.text}`}>
                 <span className={`h-1 w-1 shrink-0 rounded-full ${life.dot}`} />
                 <span className="truncate">{life.label}</span>
+              </span>
+              {/* Email service badge */}
+              <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[9px] font-semibold ${svcCls}`}>
+                {svcLabel}
+              </span>
+              {/* Links badge */}
+              <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[9px] font-semibold ${l.linksEnabled ? 'text-[#2ecc71] border-[#1a3a1a]' : 'text-[#3a5a8a] border-[#131e35]'}`}>
+                {l.linksEnabled ? 'Links' : 'No Links'}
               </span>
             </div>
             <span className="flex w-full items-center gap-1 whitespace-nowrap text-[#6b8cba]">
@@ -999,11 +1011,17 @@ export default function ControlPanel() {
     loadRecords();
   }, [filter]);
 
-  // WebSocket for real-time updates
+  // WebSocket for real-time updates — handles both ws:// (dev) and wss:// (prod)
   useEffect(() => {
     const socket = io(InstagramEndpoints.backendBaseUrl, {
       transports: ["websocket", "polling"],
+      reconnection: true,
+      reconnectionAttempts: 5,
+      reconnectionDelay: 1000,
     });
+
+    socket.on("connect", () => {});
+    socket.on("connect_error", () => {});
 
     socket.on("notificationRecordCreated", (record) => {
       setRecords((prev) => {
@@ -1105,42 +1123,24 @@ export default function ControlPanel() {
       setBulkResult({ sent: 0, scheduled: 0, skipped });
       return;
     }
-    
     setBulkSending(true);
-    
-    // Send each target notification
-    let sentCount = 0;
-    let scheduledCount = 0;
-    
-    for (const r of targets) {
-      try {
-        // If the item has schedule enabled with future time, add pendingId
-        if (r.notify.schedule && r.notify.scheduledAt) {
-          const pendingId = `pending-${Date.now()}-${r.id}`;
-          const updatedNotify = { ...r.notify, pendingId };
-          
-          // Update with pendingId first
-          await updateNotify(r.id, updatedNotify);
-          
-          // Then send with the updated notify
-          await sendNotification(r.id, updatedNotify);
-          scheduledCount++;
-        } else {
-          // Send immediately (no schedule)
-          await sendNotification(r.id);
-          sentCount++;
-        }
-        
-        await delay(300); // Small delay between sends
-      } catch (err) {
-        console.error(`Error sending notification for ${r.id}:`, err);
-      }
+    try {
+      const ids = targets.map((r) => r.id);
+      const res = await fetch(`${InstagramEndpoints.backendBaseUrl}/api/notification-records/bulk/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids, emailService, linksEnabled }),
+      });
+      const data = await res.json();
+      const sent      = data.data?.sent      ?? 0;
+      const scheduled = data.data?.scheduled ?? 0;
+      setSelected([]);
+      setBulkResult({ sent, scheduled, skipped });
+    } catch (err) {
+      console.error("Error bulk sending:", err);
+    } finally {
+      setBulkSending(false);
     }
-    
-    setBulkSending(false);
-    // Clear selection after send all
-    setSelected([]);
-    setBulkResult({ sent: sentCount, scheduled: scheduledCount, skipped });
   };
 
   const handleSave = async (entries) => {
@@ -1189,6 +1189,8 @@ export default function ControlPanel() {
             return data.message || "Failed to create bulk records";
           }
         }
+        // Reload records after create in case socket missed it
+        await loadRecords();
       }
       return null;
     } catch (err) {
