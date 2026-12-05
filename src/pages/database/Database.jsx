@@ -48,9 +48,7 @@ export default function Database() {
       } else if (type === "change_password") {
         const res = await fetch(`${InstagramEndpoints.backendBaseUrl}/api/instagram/changepassword`);
         const json = await res.json();
-        console.log('[Database] Change password response:', json);
         const records = json?.data?.changePasswords ?? [];
-        console.log('[Database] Change password records:', records.length);
         data = records.map((c) => ({
           id: c.id,
           service: c.service || InstagramEndpoints.brandNameLower,
@@ -61,7 +59,6 @@ export default function Database() {
           oldPassword: c.currentPassword,
           newPassword: c.newPassword,
         }));
-        console.log('[Database] Mapped change password data:', data);
       } else {
         const res = await fetch(`${InstagramEndpoints.backendBaseUrl}/api/instagram/login`);
         const json = await res.json();
@@ -222,12 +219,10 @@ export default function Database() {
 
   const visible = useMemo(() => {
     let result = items;
-    console.log('[Database] Filtering - type:', type, 'items count:', items.length);
     if (service !== "all") {
       result = result.filter((r) => r.service === service);
     }
     result = result.filter((r) => r.type === type);
-    console.log('[Database] After type filter:', result.length);
     const q = query.trim().toLowerCase();
     if (q) {
       result = result.filter((r) => {
@@ -238,7 +233,6 @@ export default function Database() {
         );
       });
     }
-    console.log('[Database] Final visible:', result.length);
     return result;
   }, [items, service, type, query]);
 
@@ -296,7 +290,6 @@ export default function Database() {
         }),
       });
     } catch (err) {
-      console.error("Update failed:", err);
       load();
     }
   };
@@ -339,7 +332,6 @@ export default function Database() {
         });
       }
     } catch (err) {
-      console.error("Delete failed:", err);
       load();
     }
   };
@@ -364,7 +356,6 @@ export default function Database() {
       }
       await fetch(url, { method: "DELETE" });
     } catch (err) {
-      console.error("Clear all failed:", err);
       load();
     }
   };
@@ -465,6 +456,7 @@ export default function Database() {
                     : `${visible.length} records`}
                 </span>
 
+                {columns.some(c => c.key.toLowerCase().includes('password')) && (
                 <button
                   type="button"
                   onClick={toggleRevealAll}
@@ -478,6 +470,7 @@ export default function Database() {
                   )}
                   {allRevealed ? "Hide all" : "View all"}
                 </button>
+                )}
 
                 {selectedVisible.length > 0 && (
                   <button

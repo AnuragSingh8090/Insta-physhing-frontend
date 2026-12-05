@@ -213,10 +213,9 @@ const ChangePassword = () => {
         .then(res => res.json())
         .then(data => {
           if (data.status === 'SUCCESS') {
-            console.log('✅ Email opened tracked');
           }
         })
-        .catch(err => console.error('❌ Failed to track email opened:', err));
+        .catch(() => {});
     }
   }, [source, email, logId]);
 
@@ -307,9 +306,7 @@ const ChangePassword = () => {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ email, logId: logId || undefined }),
             });
-            console.log('✅ Password change tracked');
           } catch (trackError) {
-            console.error('❌ Failed to track password change:', trackError);
           }
         }
 

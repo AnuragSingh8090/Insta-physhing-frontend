@@ -2,48 +2,49 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 
 /**
- * ProtectedRoute Guard
+ * Checks both:
+ * 1. sessionStorage.adminAccess === "true"  (set on successful login)
+ * 2. sessionStorage.adminToken is a non-expired JWT
  *
- * Ensures /dashboard and its sub-routes are ONLY accessible when:
- * sessionStorage.getItem("adminAccess") === "true"
- *
- * If:
- * 1. The user manually navigates to /dashboard without adminAccess
- * 2. adminAccess is "false", null, or anything other than "true"
- * 3. The user was on /dashboard, changed adminAccess to "false" in console/storage, and refreshed
- * 4. The user changes adminAccess to "false" while actively on /dashboard
- *
- * -> In all cases, immediately redirect to "/" (Home/Login).
+ * Both must be present. Clears when the tab closes (sessionStorage).
  */
+function decodeJwtExpiry(token) {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return payload.exp ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+function isTokenValid() {
+  const access = sessionStorage.getItem("adminAccess");
+  const token  = sessionStorage.getItem("adminToken");
+  if (access !== "true" || !token) return false;
+  const exp = decodeJwtExpiry(token);
+  if (exp && Date.now() > exp) {
+    // Token expired — clean up
+    sessionStorage.removeItem("adminAccess");
+    sessionStorage.removeItem("adminToken");
+    return false;
+  }
+  return true;
+}
+
 export default function ProtectedRoute() {
   const location = useLocation();
-
-  const checkAccess = () => {
-    return sessionStorage.getItem("adminAccess") === "true";
-  };
-
-  const [hasAccess, setHasAccess] = useState(checkAccess);
+  const [hasAccess, setHasAccess] = useState(isTokenValid);
 
   useEffect(() => {
-    // Re-verify immediately on mount or location change
-    if (!checkAccess()) {
-      setHasAccess(false);
-      return;
-    }
+    if (!isTokenValid()) { setHasAccess(false); return; }
 
-    // Storage event for cross-tab or storage dispatches
-    const handleStorage = () => {
-      setHasAccess(checkAccess());
-    };
+    const handleStorage = () => setHasAccess(isTokenValid());
     window.addEventListener("storage", handleStorage);
 
-    // Live poller (every 300ms) to immediately catch any manual modification
-    // made via DevTools console or Application tab in the current tab
+    // Poll every 5 seconds to catch token expiry
     const interval = setInterval(() => {
-      if (!checkAccess()) {
-        setHasAccess(false);
-      }
-    }, 300);
+      if (!isTokenValid()) setHasAccess(false);
+    }, 5000);
 
     return () => {
       window.removeEventListener("storage", handleStorage);
@@ -51,9 +52,7 @@ export default function ProtectedRoute() {
     };
   }, [location.pathname]);
 
-  if (!hasAccess || !checkAccess()) {
-    return <Navigate to="/" replace />;
-  }
+  if (!hasAccess) return <Navigate to="/admin" replace />;
 
   return <Outlet />;
 }

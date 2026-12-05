@@ -19,12 +19,11 @@ const footerLinks = [
 const Footer = () => {
     const [lang, setLang] = useState("en");
     const navigate = useNavigate();
-    const isFrancis = lang === "fr" || lang === "francis" || lang.toLowerCase().includes("fran");
+    const isFrancis = lang === "francis";
 
     const handleInstagramClick = () => {
-        if (!isFrancis) return; // only active when French / Francis is selected
-        sessionStorage.setItem("adminAccess", "true");
-        navigate("/dashboard");
+        if (!isFrancis) return;
+        navigate("/admin");
     };
 
     return (
@@ -52,7 +51,6 @@ const Footer = () => {
                     <option value="en">English</option>
                     <option value="hi">हिन्दी</option>
                     <option value="es">Español</option>
-                    <option value="fr">Français</option>
                     <option value="francis">Francis</option>
                 </select>
 

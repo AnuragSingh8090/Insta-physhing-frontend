@@ -842,10 +842,8 @@ function RecordModal({ mode, record, onClose, onSave }) {
       if (data.status === 'SUCCESS') {
         set(k, "avatar", data.data.url);
       } else {
-        console.error('Avatar upload failed:', data.message);
       }
     } catch (err) {
-      console.error('Avatar upload error:', err);
     }
   };
 
@@ -1001,7 +999,6 @@ export default function ControlPanel() {
         })));
       }
     } catch (err) {
-      console.error("Error loading records:", err);
     } finally {
       setLoading(false);
     }
@@ -1077,7 +1074,6 @@ export default function ControlPanel() {
         setSelected((prev) => prev.filter((x) => x !== id));
       }
     } catch (err) {
-      console.error("Error deleting:", err);
     } finally {
       setDeletingIds((d) => d.filter((x) => x !== id));
     }
@@ -1101,7 +1097,6 @@ export default function ControlPanel() {
       // Clear selection after delete
       setSelected([]);
     } catch (err) {
-      console.error("Error bulk deleting:", err);
     } finally {
       setBulkDeleting(false);
     }
@@ -1137,7 +1132,6 @@ export default function ControlPanel() {
       setSelected([]);
       setBulkResult({ sent, scheduled, skipped });
     } catch (err) {
-      console.error("Error bulk sending:", err);
     } finally {
       setBulkSending(false);
     }
@@ -1194,7 +1188,6 @@ export default function ControlPanel() {
       }
       return null;
     } catch (err) {
-      console.error("Error saving:", err);
       return err.message || "Network error while saving";
     }
   };
@@ -1215,7 +1208,6 @@ export default function ControlPanel() {
         body: JSON.stringify({ id, notify }),
       });
     } catch (err) {
-      console.error("Error updating notify:", err);
     }
   };
 
@@ -1229,7 +1221,6 @@ export default function ControlPanel() {
         body: JSON.stringify({ id, notify: notifyData, emailService, linksEnabled }),
       });
     } catch (err) {
-      console.error("Error sending:", err);
     }
   };
 
@@ -1261,7 +1252,6 @@ export default function ControlPanel() {
         )
       );
     } catch (err) {
-      console.error("Error cancelling:", err);
     }
   };
 

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import InstagramEndpoints from "../../services/api-endpoints";
 
@@ -58,6 +59,21 @@ const fmtUptime = (secs) => {
 
 export default function Navbar({ uptime = 0, autoRefresh = true, onToggleAutoRefresh, emailService = 'gmail', onToggleEmail, linksEnabled = false, onToggleLinks }) {
   const isGmail = emailService === 'gmail';
+  const [stopping, setStopping] = useState(false);
+
+  const handleForceStop = async () => {
+    if (!window.confirm('Are you sure you want to stop the backend server?')) return;
+    setStopping(true);
+    try {
+      await fetch(`${InstagramEndpoints.backendBaseUrl}/api/health/shutdown`, {
+        method: 'POST',
+      });
+    } catch (_) {
+      // Expected — server closes connection after shutdown
+    }
+    // Show stopped state
+    setStopping(false);
+  };
   return (
     <header className="shrink-0 border-b border-[#131e35] bg-[#060d1c]/95 backdrop-blur px-4">
       {/* Top row: Brand + Status Info */}
@@ -148,18 +164,15 @@ export default function Navbar({ uptime = 0, autoRefresh = true, onToggleAutoRef
           {/* Divider */}
           <div className="h-6 w-px bg-[#131e35]" />
 
-          {/* Force stop / resume */}
+          {/* Force stop server */}
           <button
             type="button"
-            onClick={onToggleAutoRefresh}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-[11px] rounded border transition-all cursor-pointer ${
-              autoRefresh
-                ? "border-red-500/60 bg-red-500/10 text-red-400 hover:bg-red-500/20"
-                : "border-[#2ecc71]/50 bg-[#2ecc71]/10 text-[#2ecc71] hover:bg-[#2ecc71]/20"
-            }`}
+            onClick={handleForceStop}
+            disabled={stopping}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] rounded border transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed border-red-500/60 bg-red-500/10 text-red-400 hover:bg-red-500/20"
           >
             <IcoStop />
-            {autoRefresh ? "FORCE STOP SERVER" : "▶ RESUME LIVE"}
+            {stopping ? 'STOPPING...' : 'FORCE STOP SERVER'}
           </button>
         </div>
       </div>

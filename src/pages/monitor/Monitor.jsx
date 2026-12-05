@@ -73,7 +73,6 @@ export default function Monitor() {
         setServerStartTime(new Date(metaJson.data.serverStartTime));
       }
     } catch (err) {
-      console.error("Failed to load logs:", err);
     } finally {
       setLoading(false);
     }
@@ -118,7 +117,6 @@ export default function Monitor() {
           method: "DELETE",
         });
       } catch (err) {
-        console.error("Delete failed:", err);
         loadLogs();
       }
     },
@@ -133,7 +131,6 @@ export default function Monitor() {
         method: "DELETE",
       });
     } catch (err) {
-      console.error("Clear all failed:", err);
       loadLogs();
     }
   }, [loadLogs]);

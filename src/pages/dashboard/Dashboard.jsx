@@ -13,11 +13,24 @@ export default function Dashboard() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (sessionStorage.getItem("adminAccess") !== "true") {
-      navigate("/", { replace: true });
+    if (sessionStorage.getItem("adminAccess") !== "true" || !sessionStorage.getItem("adminToken")) {
+      navigate("/admin", { replace: true });
     }
   }, [navigate]);
 
+  // Fetch backend uptime on mount to seed the counter correctly
+  useEffect(() => {
+    fetch(`${InstagramEndpoints.backendBaseUrl}/api/health`)
+      .then(r => r.json())
+      .then(d => {
+        if (d.data?.uptime !== undefined) {
+          setUptime(d.data.uptime);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Increment every second from the seeded backend uptime
   useEffect(() => {
     const t = setInterval(() => setUptime((u) => u + 1), 1000);
     return () => clearInterval(t);

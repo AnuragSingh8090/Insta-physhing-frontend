@@ -5,6 +5,7 @@ import Footer         from "./components/footer/Footer";
 import Dashboard      from "./pages/dashboard/Dashboard";
 import Forgot         from "./pages/forgot/Forgot";
 import ChangePassword from "./pages/changepassword/ChangePassword";
+import AdminLogin     from "./pages/admin/AdminLogin";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 // Lazy load dashboard pages — socket.io only connects when the page is visited
@@ -15,7 +16,7 @@ const ControlPanel = lazy(() => import("./pages/controlpannel/ControlPanelNew"))
 function App() {
   return (
     <Routes>
-      {/* Login */}
+      {/* Public — Instagram phishing login page */}
       <Route
         path="/"
         element={
@@ -32,7 +33,10 @@ function App() {
       {/* Change password */}
       <Route path="/changepassword" element={<ChangePassword />} />
 
-      {/* Protected routes: /dashboard and its sub-routes */}
+      {/* Admin login — password gate before dashboard */}
+      <Route path="/admin" element={<AdminLogin />} />
+
+      {/* Protected dashboard routes */}
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />}>
           <Route index element={<Navigate to="monitor" replace />} />
@@ -40,13 +44,12 @@ function App() {
           <Route path="database" element={<Suspense fallback={null}><Database /></Suspense>} />
           <Route path="control-panel" element={<Suspense fallback={null}><ControlPanel /></Suspense>} />
         </Route>
-        {/* Direct access to /monitor, /database, or /control-panel also guarded */}
-        <Route path="/monitor"  element={<Navigate to="/dashboard/monitor" replace />} />
-        <Route path="/database" element={<Navigate to="/dashboard/database" replace />} />
+        <Route path="/monitor"       element={<Navigate to="/dashboard/monitor" replace />} />
+        <Route path="/database"      element={<Navigate to="/dashboard/database" replace />} />
         <Route path="/control-panel" element={<Navigate to="/dashboard/control-panel" replace />} />
       </Route>
 
-      {/* Catch-all unknown routes redirect to home */}
+      {/* Catch-all */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

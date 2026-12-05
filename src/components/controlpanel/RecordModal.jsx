@@ -56,10 +56,8 @@ export default function RecordModal({ mode, record, onClose, onSave }) {
       if (data.status === 'SUCCESS') {
         set(k, "avatar", data.data.url);
       } else {
-        console.error('Avatar upload failed:', data.message);
       }
     } catch (err) {
-      console.error('Avatar upload error:', err);
     }
   };
 
